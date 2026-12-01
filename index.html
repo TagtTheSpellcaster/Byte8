@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BYTE-8 — Simulatore didattico di computer a 8 bit</title>
+<style>
+:root{color-scheme:dark;--bg:#101714;--line:#405247;--text:#e4eadf;--muted:#a2b2a4;--green:#78d69a;--amber:#e7b75e;--red:#e47768;--blue:#7fb4e6;--ledoff:#303a34}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:radial-gradient(ellipse at top,#26372d 0,#101714 58%);color:var(--text);font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif}
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#top{display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid var(--line);background:#101713cc}
+#top h1{margin:0;font-size:22px;letter-spacing:.08em;font-weight:850}#top h1 span{color:var(--green)}
+#top .sub{color:var(--muted);font-size:12px}.grow{flex:1}
+#grid{display:grid;grid-template-columns:minmax(290px,30%) minmax(420px,38%) minmax(300px,1fr);gap:10px;padding:10px;min-height:0}
+.col{min-height:0;display:flex;flex-direction:column;gap:8px}
+.panel{background:linear-gradient(145deg,#1d2a23,#17211c);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 6px 18px #0003;min-height:0}
+button,select,input,textarea{font:inherit;color:var(--text);background:#26362d;border:1px solid #52685a;border-radius:7px;padding:6px 10px}
+button{cursor:pointer;font-weight:650}button:hover{background:#344a3b;border-color:var(--green)}button.primary{background:#2b6842;border-color:#63b77e}button.danger{border-color:#9a5c53}
+button:disabled{opacity:.4;cursor:not-allowed}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}.lamp{width:10px;height:10px;border-radius:50%;background:var(--ledoff);box-shadow:inset 0 0 3px #000}.lamp.on{background:var(--green);box-shadow:0 0 10px #70e49a}
+.help{font-size:12px;color:var(--muted);margin-top:6px}
+.regname{font-size:11px;letter-spacing:.1em;color:var(--muted);font-weight:750}
+code{font:12.5px ui-monospace,monospace;background:#101813;border:1px solid #34463b;border-radius:4px;padding:0 4px;color:#dce8dc}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:8px;flex:none;align-items:flex-end}
+.tabs button{border-radius:7px 7px 0 0;border-bottom:0;padding:4px 10px;font-size:11.5px;letter-spacing:.06em;background:#17211c}
+.tabs button.active{background:#2b6842;border-color:#63b77e}
+.tabs .tabgrow{flex:1}
+.grouptabs{display:flex;flex-direction:column;flex:1 1 0}
+.tabpane{display:none;flex:1;min-height:0;flex-direction:column}.tabpane.active{display:flex}
+
+/* lezione */
+#lesson{display:flex;flex-direction:column;border-color:#64866c;background:linear-gradient(145deg,#20352a,#17231c)}
+#tutTitle{margin:2px 0 6px;font-size:18px;line-height:1.2}
+.tut-progress{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.tut-dot{width:24px;height:24px;padding:0;border-radius:50%;font:11px ui-monospace,monospace;background:#18231c;color:#a9b9aa}
+.tut-dot.active{background:#77d99a;color:#102016;border-color:#b4f0c4}.tut-dot.done{border-color:#77d99a;color:#77d99a}
+.lbody{flex:1;min-height:0;overflow:auto;padding-right:4px}
+.lpane{display:none}.lpane.active{display:block}
+.lpane p{color:#cfdbd0;margin:7px 0}
+.tut-story{border-left:3px solid var(--amber);background:#2b2b1d;padding:8px 11px;border-radius:0 8px 8px 0;margin:0 0 8px;color:#eadfb8;font-size:13.5px}
+.tut-story b{display:block;color:var(--amber);letter-spacing:.1em;font-size:10.5px;margin-bottom:2px}
+.tut-steps{margin:6px 0 8px;padding-left:20px;color:#d6e2d7}.tut-steps li{margin:4px 0}
+.tut-codelabel{font-size:10.5px;letter-spacing:.1em;color:var(--muted);margin-top:8px}
+.tut-code{white-space:pre;overflow-x:auto;background:#101813;border:1px solid #3d5143;padding:8px 10px;border-radius:8px;font:12.5px/1.5 ui-monospace,monospace;color:#dce8dc;margin:4px 0 8px}
+.tut-feedback{min-height:20px;font-size:13.5px;margin-top:8px;color:var(--muted)}.tut-feedback.ok{color:var(--green)}.tut-feedback.no{color:var(--amber)}
+.tut-nav{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-top:8px;flex:none}.tut-nav small{color:var(--muted);font-size:11px;text-align:center}
+.choice label{display:flex;gap:8px;align-items:flex-start;padding:6px 9px;border:1px solid #405548;border-radius:7px;margin-bottom:5px;cursor:pointer;font-size:13.5px}.choice input{margin-top:3px}
+#lp2 input[type=number]{width:100%;margin-bottom:8px}
+.bytewidget{background:#111a15;border:1px solid #405548;border-radius:9px;padding:10px;margin:0 0 8px}
+.bytewidget .bulb{cursor:pointer}.bytewidget .val{font:700 18px ui-monospace,monospace;color:var(--green);margin-top:4px}
+
+/* registri */
+.registers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reg{background:#111a15;border:1px solid #35473b;border-radius:9px;padding:7px 8px}.reghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:4px}.decimal{font:700 17px ui-monospace,monospace;color:var(--green);white-space:nowrap}
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.bit{min-width:0;text-align:center}.bulb{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#65736a,#263129 55%,#151c17);border:1px solid #58675c;box-shadow:inset 0 2px 5px #0009;margin-bottom:2px;transition:.12s}.bulb.on{background:radial-gradient(circle at 35% 28%,#fff3b1,#f2bd50 32%,#a96520 75%);border-color:#ffe19a;box-shadow:0 0 6px #ffc65d,0 0 14px #f3a52b88,inset 0 1px 3px #fff9}.bitval{font:10px ui-monospace,monospace;color:var(--muted)}.bitweight{font:8.5px ui-monospace,monospace;color:#718174}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.chip{background:#111a15;border:1px solid #35473b;border-radius:7px;padding:3px 6px;min-width:0}.chip label{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em}.chip strong{font:700 15px ui-monospace,monospace}
+.flags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.flag{padding:3px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:11.5px ui-monospace,monospace}.flag.active{color:var(--amber);border-color:var(--amber)}
+
+/* pannello frontale */
+.fp{background:linear-gradient(#1c201e,#111412);border:2px solid #70736a;border-radius:6px;padding:8px 10px;box-shadow:inset 0 0 0 1px #000,inset 0 2px 0 #ffffff14,0 3px 10px #0008}
+.fptitle{display:flex;justify-content:space-between;font:700 10px ui-monospace,monospace;letter-spacing:.2em;color:#d9d2b8}
+.fpgroups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.grp{background:#0b0e0c;border:1px solid #3d423a;border-radius:3px;padding:5px 6px 4px}
+.gl{font:700 10px ui-monospace,monospace;letter-spacing:.14em;color:#d9d2b8;text-align:center;margin-bottom:3px}
+.row8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;justify-items:center}
+.lamp8{width:12px;height:12px;border-radius:50%;background:#34211d;border:1px solid #4a302b}.lamp8.on{background:#ff6a4d;border-color:#ffb3a4;box-shadow:0 0 8px #ff6a4d}
+button.sw{width:100%;max-width:24px;height:38px;padding:0;border-radius:6px;background:#0a0f0c;border:1px solid #52685a;position:relative;margin-top:4px}
+button.sw::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:16px;border-radius:4px;background:linear-gradient(#e0e6dc,#8e9b8f);transition:.1s}
+button.sw.on::after{bottom:auto;top:3px;background:linear-gradient(#fff6c8,#e7b75e)}
+.sww span{font:8.5px ui-monospace,monospace;color:#a9a38b}
+.gi{display:flex;justify-content:space-between;font:10.5px ui-monospace,monospace;color:#a9a38b;margin-top:2px}
+.rack{display:flex;gap:12px;margin-top:8px;background:#0b0e0c;border:1px solid #3d423a;border-radius:3px;padding:12px 8px 5px}
+.keygrp{flex:1;display:flex;flex-direction:column}
+.krow{display:flex;justify-content:space-around}
+.kcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.klab{font:700 12px ui-monospace,monospace;letter-spacing:.1em;color:#e6dfc4;line-height:1}
+.kcol{position:relative}.klamp{position:absolute;top:-7px;left:50%;margin-left:-4px;width:7px;height:7px;border-radius:50%;background:#34211d;border:1px solid #4a302b}.klamp.on{background:#ff6a4d;box-shadow:0 0 7px #ff6a4d}
+.kslot{background:#050706;border:1px solid #2a2e28;border-radius:3px;padding:3px 3px 6px;box-shadow:inset 0 2px 4px #000}
+button.key,button.key:hover{display:block;width:26px;height:46px;padding:0;border-radius:3px;border:1px solid #1b1f1b;position:relative;
+ background:linear-gradient(90deg,#8d8a7c 0,#d9d3be 28%,#cfc9b3 62%,#8d8a7c 100%);
+ box-shadow:0 5px 0 #4b4a3f,0 7px 5px #000c,inset 0 1px 0 #fffa;transform:translateY(0);transition:transform .05s,box-shadow .05s}
+button.key::before{content:'';position:absolute;left:3px;right:3px;top:5px;height:12px;border-radius:1px;background:repeating-linear-gradient(0deg,#00000030 0 1px,transparent 1px 3px)}
+button.key:hover{filter:brightness(1.07)}
+button.key:active,button.key.latched{transform:translateY(4px);box-shadow:0 1px 0 #4b4a3f,0 2px 2px #000c,inset 0 1px 0 #fffa}
+button.key.k-run,button.key.k-run:hover{background:linear-gradient(90deg,#7c5f27 0,#c9a14d 28%,#bb9440 62%,#7c5f27 100%)}
+button.key.k-reset,button.key.k-reset:hover{background:linear-gradient(90deg,#6e3a2c 0,#b9644e 28%,#a9573f 62%,#6e3a2c 100%)}
+button.key:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.gcap{border-top:1px solid #8f937f;margin-top:5px;padding-top:2px;text-align:center;font:8.5px ui-monospace,monospace;letter-spacing:.2em;color:#a9a38b}
+#tip{position:fixed;z-index:60;pointer-events:none;background:#0b0e0c;color:#e6dfc4;border:1px solid #8f937f;box-shadow:0 0 0 2px #0b0e0c,0 5px 12px #000a;padding:4px 8px;font:700 11px/1.35 ui-monospace,monospace;letter-spacing:.04em;max-width:270px;opacity:0;transition:opacity .1s}
+#tip.show{opacity:1}
+.kk{display:inline-block;font:700 11px/1.5 ui-monospace,monospace;background:#d9d3be;color:#1a1d18;border-radius:3px;padding:0 5px;border-bottom:2px solid #6c6a5c;letter-spacing:.05em;margin:0 1px}
+.fphint{font-size:10.5px;color:#a9a38b;margin-top:5px;line-height:1.3;font-family:ui-monospace,monospace}
+
+/* area di lavoro */
+table{width:100%;border-collapse:collapse;font:12px ui-monospace,monospace}th,td{padding:4px 7px;text-align:left;border-bottom:1px solid #34443a;vertical-align:top}th{color:var(--muted);font-weight:600;position:sticky;top:0;background:#17211c}
+tr.next{background:#314638;color:#fff}tr.last{background:#26332b;color:#c9d8cb}.lbl{color:var(--amber)}
+.scroll{flex:1;min-height:0;overflow:auto}
+.editorwrap{display:flex;flex:1;min-height:70px;border:1px solid #52685a;border-radius:7px;background:#101813;overflow:hidden}
+#gutter{width:38px;flex:none;overflow:hidden;text-align:right;padding:8px 6px 8px 0;font:12.5px/18px ui-monospace,Consolas,monospace;color:#6f8374;background:#0d130f;border-right:1px solid #2f4035;user-select:none}
+#gutter div.err{background:#5b2923;color:#fff}
+#source{flex:1;min-width:0;height:100%;border:0;border-radius:0;padding:8px 8px;font:12.5px/18px ui-monospace,Consolas,monospace;background:#101813;white-space:pre;overflow:auto;resize:none}
+.errbox{display:none;margin-top:6px;padding:7px 10px;border:1px solid #9a5c53;background:#3a1f1c;border-radius:8px;color:#ffd0c8;font-size:13px}.errbox.show{display:block}
+.controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.log{flex:1;min-height:0;overflow:auto;font:11.5px/1.5 ui-monospace,monospace;color:#c1d0c3}.log div{border-bottom:1px solid #29372e;padding:2px 0}.log .good{color:var(--green)}.log .warn{color:var(--amber)}.log .bad{color:var(--red)}
+.memory{display:grid;grid-template-columns:24px repeat(16,minmax(0,1fr));grid-template-rows:14px repeat(16,minmax(0,1fr));gap:2px;flex:1;min-height:0}
+.mh{font:9px ui-monospace,monospace;color:#7d9083;display:flex;align-items:center;justify-content:center}
+.cell{background:#111a15;border:1px solid #34443a;border-radius:3px;display:flex;align-items:center;justify-content:center;font:700 11px ui-monospace,monospace;cursor:pointer;min-height:0;padding:0}
+.cell.code{background:#183024;border-color:#3f7a56}.cell.data{background:#16283a;border-color:#3f6c96}.cell.selected{outline:2px solid var(--amber)}.cell.pc{box-shadow:inset 0 0 0 2px #fff}.cell.written{background:#5a4318;border-color:var(--amber)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:5px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid #888}
+
+/* lezione: intestazione e verifica */
+.lhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lnav{display:flex;gap:4px}.lnav button{width:30px;height:26px;padding:0;font-size:12px}
+.vq{background:#111a15;border:1px solid #405548;border-radius:9px;padding:9px 11px;margin-bottom:10px}
+.vq .q{font-weight:650;margin-top:3px}
+button.big{width:100%;padding:10px;font-size:14px;letter-spacing:.04em}
+button.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;padding:6px 0;font-weight:500;font-size:12.5px}
+button.linkbtn:hover{background:none;color:var(--text)}
+#tutGoNext{width:100%;margin-top:8px;padding:10px}
+/* finestre */
+dialog{background:#17211c;color:var(--text);border:1px solid var(--line);border-radius:12px;width:min(900px,94vw);max-height:88vh;padding:16px;overflow:auto}
+dialog::backdrop{background:#000a}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}.dhead h2{margin:0;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--green)}
+.refs td:first-child{white-space:nowrap;color:var(--green)}.refs td{font:13px/1.4 system-ui,Arial,sans-serif}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:7px 0;border-bottom:1px solid #2c3b31}.tl b{color:var(--amber);font-family:ui-monospace,monospace}.tl span{color:#cfdbd0}
+footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font:10.5px ui-monospace,monospace;letter-spacing:.08em;padding:3px 14px;border-top:1px solid var(--line);background:#101713cc}
+
+@media(max-width:1250px){#top .sub{display:none}}
+@media(max-width:1050px){
+ body{overflow:auto}#app{height:auto;display:block}#grid{display:flex;flex-direction:column}
+ #lesson{min-height:420px}.grouptabs{min-height:360px;flex:none}.memory{min-height:300px}
+}
+@media(max-width:520px){.registers{grid-template-columns:1fr}.chips{grid-template-columns:repeat(3,1fr)}.tl li{grid-template-columns:1fr;gap:2px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="top">
+ <h1><span>BYTE</span>-8</h1><span class="sub">Simulatore didattico · CPU a 8 bit · dalla Pascalina ai microcomputer</span>
+ <span class="grow"></span>
+ <button id="btnRef">ISTRUZIONI</button><button id="btnTl">LINEA DEL TEMPO</button>
+ <div class="status"><span id="statusLamp" class="lamp"></span><strong id="statusText">PRONTO</strong></div>
+</header>
+
+<div id="grid">
+ <!-- COLONNA 1: lezione -->
+ <section class="panel" id="lesson">
+  <div class="lhead"><div class="regname" id="tutCount"></div>
+   <div class="lnav"><button id="tutPrev" data-tip="Lezione precedente" aria-label="Lezione precedente">◀</button><button id="tutNext" data-tip="Lezione successiva" aria-label="Lezione successiva">▶</button></div></div>
+  <h3 id="tutTitle"></h3>
+  <div class="tut-progress" id="tutProgress" aria-label="Avanzamento"></div>
+  <div class="tabs" id="lessonTabs"><button data-t="0" class="active">1 · LEGGI</button><button data-t="1">2 · PROVA</button><button data-t="2">3 · VERIFICA</button></div>
+  <div class="lbody">
+   <div class="lpane active" id="lp0">
+    <div class="tut-story" id="tutStory"></div>
+    <div id="tutText"></div>
+    <button class="primary" data-go="1">PASSA ALL'ESPERIMENTO →</button>
+   </div>
+   <div class="lpane" id="lp1">
+    <div id="tutWidgetBox"></div>
+    <div class="regname">COSA FARE</div>
+    <div id="tutStepsBox"></div>
+    <div id="tutCodeBox"></div>
+    <div class="tut-feedback" id="loadMsg" aria-live="polite"></div>
+    <button data-go="2">VAI ALLA VERIFICA →</button>
+   </div>
+   <div class="lpane" id="lp2">
+    <div class="vq"><div class="regname">DOMANDA</div><div class="q" id="tutQuestion"></div></div>
+    <div id="tutWidgetBox2"></div>
+    <div id="tutAnswerBox"></div>
+    <button id="tutCheck" class="primary big">VERIFICA RISPOSTA</button>
+    <div class="tut-feedback" id="tutFeedback" aria-live="polite"></div>
+    <button id="tutGoNext" class="primary" hidden>PASSA ALLA LEZIONE SUCCESSIVA →</button>
+    <button id="tutHintBtn" class="linkbtn">Mostra un suggerimento</button>
+    <div class="help" id="tutHint"></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- COLONNA 2: macchina -->
+ <section class="col" id="machine" style="overflow:auto">
+  <div class="registers" id="registers"></div>
+  <div class="chips">
+   <div class="chip" data-tip="Program Counter: indirizzo della prossima istruzione"><label>PC</label><strong id="pc">00</strong></div>
+   <div class="chip" data-tip="Instruction Register: byte dell'istruzione appena letta"><label>IR</label><strong id="ir">—</strong></div>
+   <div class="chip" data-tip="Memory Address Register: ultimo indirizzo usato"><label>INDIRIZZO</label><strong id="mar">—</strong></div>
+   <div class="chip" data-tip="Ultimo byte trasferito sul bus dati"><label>BUS DATI</label><strong id="bus">—</strong></div>
+   <div class="chip" data-tip="Numero di istruzioni eseguite"><label>ESEGUITE</label><strong id="cycles">0</strong></div>
+   <div class="chip"><label>STATO</label><strong id="state" style="font-size:12px">—</strong></div>
+  </div>
+  <div class="flags"><span class="flag" id="flagZ" data-tip="Zero: il risultato è 0">ZERO · Z=0</span><span class="flag" id="flagC" data-tip="Carry: riporto o prestito che non entra in 8 bit">CARRY · C=0</span><span class="flag" id="flagN" data-tip="Negative: la lampadina di peso 128 è accesa">NEGATIVE · N=0</span><label class="fphint" style="margin:0 0 0 auto">Velocità di RU <select id="speed" style="padding:2px 4px;font-size:11px"><option value="slow">lenta</option><option value="mid" selected>media</option><option value="fast">veloce</option><option value="turbo">massima</option></select></label></div>
+
+  <div class="fp">
+   <div class="fptitle"><span>PANNELLO FRONTALE</span><span>BYTE-8</span></div>
+   <div class="fpgroups">
+    <div class="grp"><div class="gl">INDIRIZZO</div>
+     <div class="row8" id="addrLamps" data-tip="Spie: valore del Program Counter"></div>
+     <div class="row8" id="addrSwitches"></div>
+     <div class="row8 sww" id="addrWeights"></div>
+     <div class="gi"><span id="addrLampVal"></span><span id="addrSwVal"></span></div></div>
+    <div class="grp"><div class="gl">DATI</div>
+     <div class="row8" id="dataLamps" data-tip="Spie: contenuto della cella puntata dal PC"></div>
+     <div class="row8" id="dataSwitches"></div>
+     <div class="row8 sww" id="dataWeights"></div>
+     <div class="gi"><span id="dataLampVal"></span><span id="dataSwVal"></span></div></div>
+   </div>
+   <div class="rack">
+    <div class="keygrp"><div class="krow">
+     <div class="kcol"><span class="klab">EX</span><div class="kslot"><button class="key" id="btnExamine" data-tip="EX · EXAMINE — porta il PC all'indirizzo impostato con gli interruttori INDIRIZZO" aria-label="Examine"></button></div></div>
+     <div class="kcol"><span class="klab">EN</span><div class="kslot"><button class="key" id="btnExamineNext" data-tip="EN · EXAMINE NEXT — avanza di una cella e la mostra" aria-label="Examine Next"></button></div></div>
+     <div class="kcol"><span class="klab">DE</span><div class="kslot"><button class="key" id="btnDeposit" data-tip="DE · DEPOSIT — scrive il byte degli interruttori DATI nella cella puntata dal PC" aria-label="Deposit"></button></div></div>
+     <div class="kcol"><span class="klab">DN</span><div class="kslot"><button class="key" id="btnDepositNext" data-tip="DN · DEPOSIT NEXT — avanza di una cella e vi scrive il byte degli interruttori DATI" aria-label="Deposit Next"></button></div></div>
+    </div><div class="gcap">MEMORIA</div></div>
+    <div class="keygrp"><div class="krow">
+     <div class="kcol"><i class="klamp" id="runLamp"></i><span class="klab">RU</span><div class="kslot"><button class="key k-run" id="runBtn" data-tip="RU · RUN / STOP — avvia il programma; premilo di nuovo per fermarlo" aria-label="Run / Stop" aria-pressed="false"></button></div></div>
+     <div class="kcol"><span class="klab">ST</span><div class="kslot"><button class="key" id="stepBtn" data-tip="ST · SINGLE STEP — esegue una sola istruzione" aria-label="Single Step"></button></div></div>
+     <div class="kcol"><span class="klab">CK</span><div class="kslot"><button class="key" id="clockBtn" data-tip="CK · CLOCK — mostra le cinque fasi di una istruzione" aria-label="Clock"></button></div></div>
+     <div class="kcol"><span class="klab">RS</span><div class="kslot"><button class="key k-reset" id="resetBtn" data-tip="RS · RESET — azzera la CPU e riporta il PC a 00" aria-label="Reset"></button></div></div>
+    </div><div class="gcap">ESECUZIONE</div></div>
+   </div>
+   <div class="fphint">Interruttore su = 1, giù = 0.</div>
+  </div>
+ </section>
+
+ <!-- COLONNA 3: area di lavoro -->
+ <section class="col" id="work">
+  <div class="panel grouptabs" id="gTop">
+   <div class="tabs"><button data-tab="list" class="active">PROGRAMMA</button><button data-tab="editor">EDITOR</button></div>
+   <div class="tabpane active" data-pane="list">
+    <div class="scroll"><table><thead><tr><th>ADDR</th><th>CODICE</th><th>ASSEMBLY</th></tr></thead><tbody id="programRows"></tbody></table></div>
+    <div class="help">▶ = prossima istruzione. CODICE = byte veri nella RAM (esadecimale).</div>
+   </div>
+   <div class="tabpane" data-pane="editor">
+    <div class="editorwrap"><div id="gutter"></div><textarea id="source" spellcheck="false" wrap="off">; Somma 5 + 3 e salva il risultato nella cella 128
+LOAD A, 5
+LOAD B, 3
+ADD
+STORE [128]
+HLT</textarea></div>
+    <div class="errbox" id="asmError" role="alert"></div>
+    <div class="controls" style="margin-top:6px"><button class="primary" id="assembleBtn">ASSEMBLA E CARICA</button>
+     <select id="exampleSel" aria-label="Esempi"><option value="">Carica un esempio…</option><option value="sum">Somma 5 + 3</option><option value="over">Overflow: 250 + 10</option><option value="sub">Sottrazione: 3 − 5</option><option value="loop">Ciclo: conto alla rovescia</option><option value="mem">Leggere e scrivere la RAM</option><option value="mul">Moltiplicazione: 6 × 4</option></select></div>
+    <div class="help">Una istruzione per riga. Dopo un punto e virgola (;) c'è un commento: la CPU lo ignora. Dopo ogni modifica premi ASSEMBLA E CARICA.</div>
+   </div>
+  </div>
+
+  <div class="panel grouptabs" id="gBot">
+   <div class="tabs"><button data-tab="log" class="active">TRACCIA</button><button data-tab="ram">RAM</button><span class="tabgrow"></span><button id="clearLogBtn" style="border-radius:7px;border-bottom:1px solid #52685a;font-size:10.5px">PULISCI</button></div>
+   <div class="tabpane active" data-pane="log"><div class="log" id="log" aria-live="polite"></div></div>
+   <div class="tabpane" data-pane="ram">
+    <div class="memory" id="memory"></div>
+    <div class="legend"><span><i style="background:#183024;border-color:#3f7a56"></i>istruzioni</span><span><i style="background:#16283a;border-color:#3f6c96"></i>dati</span><span><i style="background:#5a4318;border-color:#e7b75e"></i>appena scritta</span><span><i style="box-shadow:inset 0 0 0 2px #fff;background:#111a15"></i>PC</span></div>
+    <div class="controls" style="margin-top:5px;justify-content:space-between"><span id="cellInfo" style="font:12px ui-monospace,monospace"></span><button id="btnClearRam" class="danger" style="font-size:11px;padding:3px 8px" title="Azzera tutta la RAM per inserire un programma a mano">AZZERA RAM</button></div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<footer><span>OFFICINA DEGLI ENIGMI · Machina N° 017</span><span>VERSIONE 1.2.0</span></footer>
+</div>
+
+<dialog id="dlgRef"><div class="dhead"><h2>Istruzioni e pannello frontale</h2><button data-close>CHIUDI ✕</button></div>
+ <table class="refs"><tbody>
+ <tr><td>LOAD A, n<br>LOAD B, n</td><td>Mette il numero n (0–255) nel registro. Aggiorna Z e N.</td></tr>
+ <tr><td>LOAD A, [ind]<br>LOAD B, [ind]</td><td>Legge il byte che si trova nella cella di RAM ind e lo mette nel registro. Aggiorna Z e N.</td></tr>
+ <tr><td>STORE [ind]</td><td>Scrive il contenuto di A nella cella di RAM ind. Non cambia i flag.</td></tr>
+ <tr><td>ADD / SUB</td><td>A = A + B oppure A = A − B. Aggiorna Z, C, N.</td></tr>
+ <tr><td>INC / DEC</td><td>Aggiunge o toglie 1 ad A. Aggiorna Z e N.</td></tr>
+ <tr><td>AND / OR / XOR</td><td>Operazione logica bit per bit tra A e B; il risultato va in A. Aggiorna Z e N; C torna a 0.</td></tr>
+ <tr><td>NOT</td><td>Inverte tutti i bit di A. Aggiorna Z e N; C torna a 0.</td></tr>
+ <tr><td>SHL / SHR</td><td>Sposta i bit di A di un posto a sinistra (×2) o a destra (÷2). Il bit che esce finisce in C.</td></tr>
+ <tr><td>JMP dest</td><td>Salta sempre a dest (un'etichetta o un indirizzo).</td></tr>
+ <tr><td>JZ / JNZ dest</td><td>Salta se Z=1 (risultato zero) / se Z=0.</td></tr>
+ <tr><td>JC dest</td><td>Salta se C=1.</td></tr>
+ <tr><td>HLT</td><td>Ferma la CPU.</td></tr>
+ <tr><td>DB n</td><td>Non è un'istruzione: riserva un byte di memoria con il valore iniziale n.</td></tr>
+ </tbody></table>
+ <p class="help">Un'<b>etichetta</b> è un nome seguito da due punti (per esempio <code>ripeti:</code>) che dà un nome a un indirizzo. I numeri si scrivono in decimale (42), esadecimale (0x2A) o binario (0b101010). I numeri negativi da −128 a −1 sono accettati e vengono scritti in complemento a due (−1 diventa 255).</p>
+ <h2 style="font-size:13px;letter-spacing:.1em;color:var(--green);margin:14px 0 6px">PANNELLO FRONTALE</h2>
+ <p class="help" style="font-size:13px;margin:0 0 8px">Come sui computer del 1975, si inserisce un programma byte per byte: interruttore su = 1, giù = 0. Le spie INDIRIZZO mostrano il Program Counter; le spie DATI mostrano il contenuto di quella cella. I tasti hanno nomi abbreviati: passa il mouse su un tasto per leggere il nome completo.</p>
+ <table class="refs"><tbody>
+ <tr><td><span class="kk">EX</span> Examine</td><td>Porta il PC all'indirizzo impostato con gli interruttori INDIRIZZO.</td></tr>
+ <tr><td><span class="kk">EN</span> Examine Next</td><td>Avanza di una cella e la mostra.</td></tr>
+ <tr><td><span class="kk">DE</span> Deposit</td><td>Scrive il byte degli interruttori DATI nella cella puntata dal PC.</td></tr>
+ <tr><td><span class="kk">DN</span> Deposit Next</td><td>Avanza di una cella e vi scrive il byte degli interruttori DATI.</td></tr>
+ <tr><td><span class="kk">RU</span> Run / Stop</td><td>Avvia il programma; premuto di nuovo lo ferma.</td></tr>
+ <tr><td><span class="kk">ST</span> Single Step</td><td>Esegue una sola istruzione.</td></tr>
+ <tr><td><span class="kk">CK</span> Clock</td><td>Mostra nella scheda TRACCIA le cinque fasi di una istruzione.</td></tr>
+ <tr><td><span class="kk">RS</span> Reset</td><td>Azzera registri e flag, riporta il PC a 00 e ripristina la RAM al programma caricato o inserito.</td></tr>
+ </tbody></table>
+ <p class="help">Il pulsante <b>AZZERA RAM</b> (scheda RAM) svuota la memoria per partire da zero.</p>
+</dialog>
+<dialog id="dlgTl"><div class="dhead"><h2>Linea del tempo · dalla Pascalina al microcomputer</h2><button data-close>CHIUDI ✕</button></div>
+ <ul class="tl" id="tlList"></ul>
+ <p class="help">BYTE-8 è un computer immaginario, ispirato ai microprocessori a 8 bit degli anni Settanta: ne semplifica molte parti per renderle comprensibili.</p>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const mask=n=>n&255, hex=n=>(n&255).toString(16).toUpperCase().padStart(2,'0'), bin=n=>(n&255).toString(2).padStart(8,'0');
+const weights=[128,64,32,16,8,4,2,1];
+
+/* ---------- Set di istruzioni ---------- */
+const ISA=[
+ {op:0x10,mn:'LOAD',f:'A,n',len:2},{op:0x11,mn:'LOAD',f:'B,n',len:2},
+ {op:0x12,mn:'LOAD',f:'A,[a]',len:2},{op:0x13,mn:'LOAD',f:'B,[a]',len:2},
+ {op:0x20,mn:'ADD',f:'',len:1},{op:0x21,mn:'SUB',f:'',len:1},{op:0x22,mn:'AND',f:'',len:1},{op:0x23,mn:'OR',f:'',len:1},
+ {op:0x24,mn:'XOR',f:'',len:1},{op:0x25,mn:'NOT',f:'',len:1},{op:0x26,mn:'SHL',f:'',len:1},{op:0x27,mn:'SHR',f:'',len:1},
+ {op:0x28,mn:'INC',f:'',len:1},{op:0x29,mn:'DEC',f:'',len:1},
+ {op:0x30,mn:'STORE',f:'[a]',len:2},
+ {op:0x40,mn:'JMP',f:'a',len:2},{op:0x41,mn:'JZ',f:'a',len:2},{op:0x42,mn:'JNZ',f:'a',len:2},{op:0x43,mn:'JC',f:'a',len:2},
+ {op:0xFF,mn:'HLT',f:'',len:1}
+];
+const BYOP={};ISA.forEach(d=>BYOP[d.op]=d);
+const NOARGOPC={ADD:0x20,SUB:0x21,AND:0x22,OR:0x23,XOR:0x24,NOT:0x25,SHL:0x26,SHR:0x27,INC:0x28,DEC:0x29,HLT:0xFF};
+const JOPC={JMP:0x40,JZ:0x41,JNZ:0x42,JC:0x43};
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+
+/* ---------- Assembler ---------- */
+class AsmError extends Error{constructor(line,msg){super(`Riga ${line}: ${msg}`);this.line=line}}
+function parseNumber(tok,line){
+ const t=String(tok).trim();let n;
+ if(!t)throw new AsmError(line,'manca un numero.');
+ if(/^0x[0-9a-f]+$/i.test(t))n=parseInt(t,16);
+ else if(/^0b[01]+$/i.test(t))n=parseInt(t.slice(2),2);
+ else if(/^-?\d+$/.test(t))n=parseInt(t,10);
+ else throw new AsmError(line,`"${t}" non è un numero. Scrivi un numero decimale (per esempio 42), esadecimale (0x2A) o binario (0b101010).`);
+ if(n<-128||n>255)throw new AsmError(line,`il valore ${t} non entra in un byte: deve essere compreso tra 0 e 255.`);
+ return n<0?n+256:n;
+}
+function resolveAddr(tok,line,labels){
+ const t=String(tok).trim();
+ if(/^[A-Za-z_]\w*$/.test(t)){const k=t.toUpperCase();if(!has(labels,k))throw new AsmError(line,`l'etichetta "${t}" non esiste. Va definita in un'altra riga, per esempio scrivendo "${t}:" davanti a un'istruzione.`);return labels[k]}
+ if(/^-/.test(t))throw new AsmError(line,'un indirizzo non può essere negativo.');
+ return parseNumber(t,line);
+}
+function parseLines(src){
+ const out=[];
+ src.split(/\r?\n/).forEach((raw,i)=>{
+  const line=i+1;let s=raw.split(';')[0].trim();if(!s)return;
+  let label=null,labelRaw=null;const m=s.match(/^([A-Za-z_]\w*)\s*:\s*(.*)$/);
+  if(m){labelRaw=m[1];label=m[1].toUpperCase();s=m[2].trim()}
+  if(!s){out.push({line,label,labelRaw,op:null,args:[]});return}
+  const sp=s.match(/^(\S+)\s*(.*)$/),op=sp[1].toUpperCase(),rest=sp[2].trim();
+  out.push({line,label,labelRaw,op,args:rest?rest.split(',').map(x=>x.trim()):[],text:s});
+ });
+ return out;
+}
+function stmtInfo(st){
+ const {op,args,line}=st;
+ if(op==='DB'){if(args.length!==1)throw new AsmError(line,'DB vuole un solo valore, per esempio: DB 42');return{len:1,kind:'data'}}
+ if(op==='LOAD'){
+  if(args.length!==2)throw new AsmError(line,'LOAD vuole due operandi: il registro e il valore. Esempi: LOAD A, 5   oppure   LOAD B, [128]');
+  const r=args[0].toUpperCase();if(r!=='A'&&r!=='B')throw new AsmError(line,`il primo operando di LOAD deve essere il registro A o B, non "${args[0]}".`);
+  const m=/^\[(.*)\]$/.exec(args[1]);return{len:2,kind:'code',reg:r,mem:m?m[1].trim():null};
+ }
+ if(op==='STORE'){if(args.length!==1)throw new AsmError(line,'STORE vuole un solo operando: l\'indirizzo della cella, per esempio STORE [128]');return{len:2,kind:'code'}}
+ if(has(JOPC,op)){if(args.length!==1)throw new AsmError(line,`${op} vuole un solo operando: un'etichetta o un indirizzo, per esempio ${op} ripeti`);return{len:2,kind:'code'}}
+ if(has(NOARGOPC,op)){if(args.length)throw new AsmError(line,`${op} non vuole operandi: scrivi soltanto ${op}.`);return{len:1,kind:'code'}}
+ throw new AsmError(line,`"${st.text.split(/\s+/)[0]}" non è un'istruzione di BYTE-8. Controlla l'elenco delle istruzioni (attenzione alle lettere).`);
+}
+function assembleSource(src){
+ const stmts=parseLines(src),labels={},labelAt={};let addr=0;
+ for(const st of stmts){
+  if(st.label){if(has(labels,st.label))throw new AsmError(st.line,`l'etichetta "${st.labelRaw}" è definita due volte.`);labels[st.label]=addr;(labelAt[addr]=labelAt[addr]||[]).push(st.labelRaw)}
+  if(st.op){st.info=stmtInfo(st);st.addr=addr;addr+=st.info.len;if(addr>256)throw new AsmError(st.line,'il programma è troppo lungo: la memoria ha soltanto 256 byte.')}
+ }
+ const image=new Uint8Array(256),kind=new Uint8Array(256),listing=[];let ncode=0,ndata=0;
+ for(const st of stmts){
+  if(!st.op)continue;
+  const {info,addr:a,line,args,op}=st;let bytes;
+  if(op==='DB')bytes=[parseNumber(args[0],line)];
+  else if(op==='LOAD'){
+   if(info.mem!==null)bytes=[info.reg==='A'?0x12:0x13,resolveAddr(info.mem,line,labels)];
+   else{
+    if(/^[A-Za-z_]\w*$/.test(args[1]))throw new AsmError(line,`dopo "LOAD ${args[0]}," serve un numero, non "${args[1]}". Per leggere un valore dalla RAM si usano le parentesi quadre, per esempio LOAD ${info.reg}, [${args[1]}]`);
+    bytes=[info.reg==='A'?0x10:0x11,parseNumber(args[1],line)];
+   }
+  }
+  else if(op==='STORE'){let t=args[0];const m=/^\[(.*)\]$/.exec(t);if(m)t=m[1].trim();bytes=[0x30,resolveAddr(t,line,labels)]}
+  else if(has(JOPC,op))bytes=[JOPC[op],resolveAddr(args[0],line,labels)];
+  else bytes=[NOARGOPC[op]];
+  bytes.forEach((b,j)=>{image[a+j]=b;kind[a+j]=info.kind==='data'?2:1});
+  if(info.kind==='data')ndata+=1;else ncode+=bytes.length;
+  listing.push({addr:a,len:info.len,kind:info.kind});
+ }
+ return{image,kind,listing,labelAt,ncode,ndata,total:addr};
+}
+
+/* ---------- Stato ---------- */
+let cpu,listing=[],image=new Uint8Array(256),kindMap=new Uint8Array(256),labelAt={},selectedMem=128,timer=null,busy=false,lastWrite=-1,errLine=0,manualMode=false,addrSw=0,dataSw=0;
+function fresh(){return{A:0,B:0,OUT:0,PC:0,IR:'—',MAR:null,BUS:null,Z:0,C:0,N:0,cycles:0,halt:false,fault:false,loaded:false,mem:new Uint8Array(256),lastPC:-1}}
+cpu=fresh();
+const lab=n=>labelAt[n]?`  ; ${labelAt[n][0]}`:'';
+function disasm(mem,a){
+ const d=BYOP[mem[a]];if(!d)return`?? (byte ${hex(mem[a])}h non valido)`;
+ const n=mem[(a+1)&255];
+ switch(d.f){
+  case'':return d.mn;
+  case'A,n':case'B,n':return`${d.mn} ${d.f[0]}, ${n}`;
+  case'A,[a]':case'B,[a]':return`${d.mn} ${d.f[0]}, [${n}]${lab(n)}`;
+  case'[a]':return`${d.mn} [${n}]${lab(n)}`;
+  case'a':return`${d.mn} ${n}${lab(n)}`;
+ }
+}
+
+/* ---------- Schede ---------- */
+function showTab(group,name){
+ document.querySelectorAll(`#${group} .tabs button[data-tab]`).forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+ document.querySelectorAll(`#${group} .tabpane`).forEach(p=>p.classList.toggle('active',p.dataset.pane===name));
+ if(name==='editor')updateGutter();
+}
+document.querySelectorAll('.grouptabs').forEach(g=>g.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.onclick=()=>showTab(g.id,b.dataset.tab)));
+function openDlg(d){try{d.showModal()}catch(e){d.setAttribute('open','')}}
+function closeDlg(d){try{d.close()}catch(e){d.removeAttribute('open')}}
+$('btnRef').onclick=()=>openDlg($('dlgRef'));$('btnTl').onclick=()=>openDlg($('dlgTl'));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeDlg(b.closest('dialog')));
+
+/* ---------- Disegno ---------- */
+function renderBits(name,value,sub){
+ const bits=weights.map(w=>{const on=(value&w)!==0;return`<div class="bit"><div class="bulb ${on?'on':''}"></div><div class="bitval">${on?1:0}</div><div class="bitweight">${w}</div></div>`}).join('');
+ return`<div class="reg"><div class="reghead"><span class="regname">${name} · ${sub}</span><span class="decimal">${value} <small style="font-size:9.5px;color:#a2b2a4">${hex(value)}h</small></span></div><div class="bits">${bits}</div></div>`;
+}
+function render(){
+ const regs=[['A',cpu.A,'Accumulatore'],['B',cpu.B,'Registro B'],['OUT',cpu.OUT,'Uscita ALU'],['MEM',cpu.mem[selectedMem],`Cella ${hex(selectedMem)}h`]];
+ $('registers').innerHTML=regs.map(r=>renderBits(...r)).join('');
+ $('pc').textContent=hex(cpu.PC);$('ir').textContent=cpu.IR;$('mar').textContent=cpu.MAR===null?'—':hex(cpu.MAR);$('bus').textContent=cpu.BUS===null?'—':hex(cpu.BUS);
+ $('cycles').textContent=cpu.cycles;$('state').textContent=cpu.fault?'ERRORE':cpu.halt?'HALT':cpu.loaded?'PRONTO':'—';
+ $('statusLamp').classList.toggle('on',!cpu.halt&&cpu.loaded);
+ $('statusText').textContent=cpu.fault?'ERRORE':cpu.halt?'ARRESTATO':timer?'IN ESECUZIONE':'PRONTO';
+ for(const[id,k,v]of[['flagZ','ZERO',cpu.Z],['flagC','CARRY',cpu.C],['flagN','NEGATIVE',cpu.N]]){$(id).textContent=`${k} · ${k[0]}=${v}`;$(id).classList.toggle('active',!!v)}
+ renderProgram();renderMemory();renderPanel();
+}
+function renderProgram(){
+ $('programRows').innerHTML=listing.map(e=>{
+  const bytes=[];for(let j=0;j<e.len;j++)bytes.push(hex(cpu.mem[(e.addr+j)&255]));
+  const text=e.kind==='data'?`DB ${cpu.mem[e.addr]}`:disasm(cpu.mem,e.addr);
+  const lb=labelAt[e.addr]?`<span class="lbl">${labelAt[e.addr].join(', ')}:</span> `:'';
+  const cls=(cpu.loaded&&!cpu.halt&&cpu.PC===e.addr&&e.kind==='code')?'next':(cpu.lastPC===e.addr?'last':'');
+  return`<tr class="${cls}"><td>${cls==='next'?'▶ ':''}${hex(e.addr)}</td><td>${bytes.join(' ')}</td><td>${lb}${text}</td></tr>`;
+ }).join('')||'<tr><td colspan="3">RAM vuota. Assembla un programma (scheda EDITOR) oppure inseriscilo con gli interruttori.</td></tr>';
+}
+function renderMemory(){
+ let h='<div class="mh"></div>';
+ for(let c=0;c<16;c++)h+=`<div class="mh">${c.toString(16).toUpperCase()}</div>`;
+ for(let r=0;r<16;r++){
+  h+=`<div class="mh">${hex(r*16)}</div>`;
+  for(let c=0;c<16;c++){
+   const i=r*16+c;
+   const cls=['cell',kindMap[i]===1?'code':kindMap[i]===2?'data':'',i===selectedMem?'selected':'',(cpu.loaded&&i===cpu.PC)?'pc':'',i===lastWrite?'written':''].join(' ');
+   h+=`<div class="${cls}" data-addr="${i}" title="cella ${hex(i)}h">${hex(cpu.mem[i])}</div>`;
+  }
+ }
+ $('memory').innerHTML=h;
+ const v=cpu.mem[selectedMem];
+ $('cellInfo').textContent=`Cella ${hex(selectedMem)}h (${selectedMem}) = ${v} · ${hex(v)}h · ${bin(v)}`;
+}
+$('memory').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;selectedMem=+c.dataset.addr;render()});
+const lamps=v=>weights.map(w=>`<i class="lamp8 ${v&w?'on':''}"></i>`).join('');
+const switches=v=>weights.map(w=>`<button class="sw ${v&w?'on':''}" data-w="${w}" role="switch" aria-checked="${!!(v&w)}" aria-label="interruttore di peso ${w}"></button>`).join('');
+function renderPanel(){
+ const pc=cpu.PC,d=cpu.mem[pc];
+ $('addrLamps').innerHTML=lamps(pc);$('dataLamps').innerHTML=lamps(d);
+ $('addrSwitches').innerHTML=switches(addrSw);$('dataSwitches').innerHTML=switches(dataSw);
+ $('addrLampVal').textContent=`spie ${hex(pc)}h`;$('dataLampVal').textContent=`spie ${hex(d)}h`;
+ $('addrSwVal').textContent=`int. ${hex(addrSw)}h`;$('dataSwVal').textContent=`int. ${hex(dataSw)}h`;
+ $('runBtn').classList.toggle('latched',!!timer);$('runBtn').setAttribute('aria-pressed',String(!!timer));$('runLamp').classList.toggle('on',!!timer);
+}
+$('addrWeights').innerHTML=$('dataWeights').innerHTML=weights.map(w=>`<span>${w}</span>`).join('');
+$('addrSwitches').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;addrSw^=+b.dataset.w;renderPanel()};
+$('dataSwitches').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;dataSw^=+b.dataset.w;renderPanel()};
+function log(msg,cls=''){const d=document.createElement('div');d.className=cls;d.textContent=msg;const L=$('log');L.prepend(d);while(L.children.length>300)L.removeChild(L.lastChild)}
+function showError(msg,line){errLine=line||0;const b=$('asmError');b.textContent=msg;b.classList.toggle('show',!!msg);updateGutter()}
+
+/* ---------- Editor con numeri di riga ---------- */
+function updateGutter(){
+ const n=$('source').value.split('\n').length;let h='';
+ for(let i=1;i<=n;i++)h+=`<div class="${i===errLine?'err':''}">${i}</div>`;
+ $('gutter').innerHTML=h;$('gutter').scrollTop=$('source').scrollTop;
+}
+$('source').addEventListener('input',()=>{errLine=0;updateGutter()});
+$('source').addEventListener('scroll',()=>{$('gutter').scrollTop=$('source').scrollTop});
+$('source').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const a=e.target.selectionStart,b=e.target.selectionEnd;e.target.value=e.target.value.slice(0,a)+'  '+e.target.value.slice(b);e.target.selectionStart=e.target.selectionEnd=a+2;updateGutter()}});
+
+/* ---------- Assemblaggio ---------- */
+function doAssemble(){
+ stop();
+ try{
+  const r=assembleSource($('source').value);
+  image=r.image;kindMap=r.kind;listing=r.listing;labelAt=r.labelAt;manualMode=false;
+  cpu=fresh();cpu.loaded=true;cpu.mem.set(image);lastWrite=-1;
+  showError('');
+  log(`Programma assemblato: ${r.ncode} byte di istruzioni${r.ndata?` e ${r.ndata} di dati`:''}, scritti nella RAM a partire dall'indirizzo 00h.`,'good');
+  render();return true;
+ }catch(e){
+  if(e instanceof AsmError){showError(e.message,e.line);log('ERRORE: '+e.message,'bad')}
+  else{showError('Errore interno: '+e.message);log('ERRORE: '+e.message,'bad')}
+  showTab('gTop','editor');
+  return false;
+ }
+}
+
+/* ---------- Esecuzione ---------- */
+function setNZ(v){cpu.Z=mask(v)===0?1:0;cpu.N=(mask(v)&128)?1:0}
+function execute(){
+ if(!cpu.loaded||cpu.halt)return false;
+ const pc=cpu.PC,opc=cpu.mem[pc],d=BYOP[opc];
+ cpu.MAR=pc;cpu.BUS=opc;lastWrite=-1;
+ if(!d){
+  cpu.halt=true;cpu.fault=true;cpu.IR=hex(opc);cpu.lastPC=pc;cpu.cycles++;
+  log(`${hex(pc)}  Il byte ${hex(opc)}h non è un'istruzione valida: la CPU si ferma. Di solito il programma è arrivato in fondo senza trovare HLT, oppure la CPU ha provato a eseguire dei dati.`,'bad');
+  return false;
+ }
+ const arg=d.len>1?cpu.mem[(pc+1)&255]:null,text=disasm(cpu.mem,pc).split('  ;')[0];
+ cpu.lastPC=pc;cpu.IR=d.len>1?`${hex(opc)} ${hex(arg)}`:hex(opc);cpu.cycles++;
+ let next=(pc+d.len)&255,detail='',cls='';
+ switch(opc){
+  case 0x10:case 0x11:{const r=opc===0x10?'A':'B';cpu[r]=arg;setNZ(arg);cpu.MAR=(pc+1)&255;cpu.BUS=arg;detail=`${r} = ${arg}  (${bin(arg)})`;break}
+  case 0x12:case 0x13:{const r=opc===0x12?'A':'B',v=cpu.mem[arg];cpu[r]=v;setNZ(v);cpu.MAR=arg;cpu.BUS=v;detail=`${r} = ${v}  (letto dalla cella ${hex(arg)}h)`;break}
+  case 0x20:{const s=cpu.A+cpu.B;cpu.OUT=mask(s);cpu.C=s>255?1:0;cpu.A=cpu.OUT;setNZ(cpu.A);detail=`A = ${cpu.A}`+(cpu.C?`  (la somma ${s} supera 255: C=1)`:'');break}
+  case 0x21:{const s=cpu.A-cpu.B;cpu.OUT=mask(s);cpu.C=s<0?1:0;cpu.A=cpu.OUT;setNZ(cpu.A);detail=`A = ${cpu.A}`+(cpu.C?`  (il risultato ${s} è sotto zero: C=1)`:'');break}
+  case 0x22:cpu.OUT=cpu.A&cpu.B;cpu.A=cpu.OUT;cpu.C=0;setNZ(cpu.A);detail=`A AND B = ${cpu.A}  (${bin(cpu.A)})`;break;
+  case 0x23:cpu.OUT=cpu.A|cpu.B;cpu.A=cpu.OUT;cpu.C=0;setNZ(cpu.A);detail=`A OR B = ${cpu.A}  (${bin(cpu.A)})`;break;
+  case 0x24:cpu.OUT=cpu.A^cpu.B;cpu.A=cpu.OUT;cpu.C=0;setNZ(cpu.A);detail=`A XOR B = ${cpu.A}  (${bin(cpu.A)})`;break;
+  case 0x25:cpu.OUT=mask(~cpu.A);cpu.A=cpu.OUT;cpu.C=0;setNZ(cpu.A);detail=`NOT A = ${cpu.A}  (${bin(cpu.A)})`;break;
+  case 0x26:cpu.C=(cpu.A&128)?1:0;cpu.OUT=mask(cpu.A<<1);cpu.A=cpu.OUT;setNZ(cpu.A);detail=`A = ${cpu.A}  (${bin(cpu.A)})`;break;
+  case 0x27:cpu.C=cpu.A&1;cpu.OUT=cpu.A>>>1;cpu.A=cpu.OUT;setNZ(cpu.A);detail=`A = ${cpu.A}  (${bin(cpu.A)})`;break;
+  case 0x28:cpu.OUT=mask(cpu.A+1);cpu.A=cpu.OUT;setNZ(cpu.A);detail=`A = ${cpu.A}`;break;
+  case 0x29:cpu.OUT=mask(cpu.A-1);cpu.A=cpu.OUT;setNZ(cpu.A);detail=`A = ${cpu.A}`;break;
+  case 0x30:{
+   if(kindMap[arg]===1){log(`${hex(pc)}  Attenzione: la cella ${hex(arg)}h contiene una istruzione del programma, che viene sovrascritta.`,'warn')}
+   cpu.mem[arg]=cpu.A;lastWrite=arg;cpu.MAR=arg;cpu.BUS=cpu.A;detail=`cella ${hex(arg)}h = ${cpu.A}`;break}
+  case 0x40:next=arg;detail=`salta all'indirizzo ${hex(arg)}h`;break;
+  case 0x41:if(cpu.Z){next=arg;detail=`Z=1: salta all'indirizzo ${hex(arg)}h`}else detail='Z=0: nessun salto';break;
+  case 0x42:if(!cpu.Z){next=arg;detail=`Z=0: salta all'indirizzo ${hex(arg)}h`}else detail='Z=1: nessun salto';break;
+  case 0x43:if(cpu.C){next=arg;detail=`C=1: salta all'indirizzo ${hex(arg)}h`}else detail='C=0: nessun salto';break;
+  case 0xFF:cpu.halt=true;next=pc;detail='la CPU si ferma';cls='warn';break;
+ }
+ cpu.PC=next;
+ log(`${hex(pc)}  ${text}  →  ${detail}`,cls);
+ return true;
+}
+const HALTMSG='La CPU è ferma (HLT o errore). Premi RS (Reset) per ripartire dall\'indirizzo 00.';
+function stepOnce(){stop();if(cpu.halt){log(HALTMSG,'warn');render();return}execute();render()}
+const SPEEDS={slow:[900,1],mid:[400,1],fast:[120,1],turbo:[20,12]};
+function stop(){if(timer){clearInterval(timer);timer=null}renderPanel()}
+function run(){
+ if(busy)return;stop();
+ if(!cpu.loaded||cpu.halt){log(HALTMSG,'warn');return}
+ const[ms,per]=SPEEDS[$('speed').value];
+ timer=setInterval(()=>{for(let i=0;i<per&&!cpu.halt;i++)execute();if(cpu.halt)stop();render()},ms);
+ render();
+}
+function reset(){stop();const was=cpu.loaded;cpu=fresh();cpu.loaded=was;cpu.mem.set(image);lastWrite=-1;log('RS (Reset): registri e flag azzerati, PC=00, RAM ripristinata al programma caricato.');render()}
+function microClock(){
+ stop();if(busy)return;if(cpu.halt||!cpu.loaded){log(HALTMSG,'warn');return}
+ showTab('gBot','log');
+ const pc=cpu.PC,opc=cpu.mem[pc],d=BYOP[opc];
+ const text=d?disasm(cpu.mem,pc).split('  ;')[0]:'';
+ const what=!d?'':d.mn==='LOAD'?'La CPU porta il valore nel registro.':d.mn==='STORE'?'La CPU scrive il contenuto di A in una cella della RAM.':has(JOPC,d.mn)?'La CPU controlla il flag richiesto e decide se cambiare il PC.':d.mn==='HLT'?'La CPU smette di eseguire istruzioni.':'L\'ALU calcola il risultato e i flag vengono aggiornati.';
+ const phases=[
+  `1/5 FETCH · Il Program Counter vale ${hex(pc)}h: la CPU mette questo indirizzo sul bus indirizzi.`,
+  `2/5 FETCH · La RAM risponde con il byte che si trova nella cella ${hex(pc)}h, cioè ${hex(opc)}h. Il byte viene copiato nell'Instruction Register (IR).`,
+  d?`3/5 DECODE · Il codice ${hex(opc)}h significa «${text}»${d.len>1?`. L'istruzione occupa 2 byte: il secondo (${hex(cpu.mem[(pc+1)&255])}h) viene letto subito dopo.`:'.'}`:`3/5 DECODE · Il codice ${hex(opc)}h non corrisponde ad alcuna istruzione.`,
+  `4/5 EXECUTE · ${what||'La CPU non sa cosa fare.'}`
+ ];
+ busy=true;let i=0;
+ const tick=()=>{
+  if(i<phases.length){log('MICRO-PASSO '+phases[i++],'good');setTimeout(tick,500)}
+  else{execute();log('5/5 AGGIORNAMENTO · Il Program Counter punta alla prossima istruzione.','good');busy=false;render()}
+ };
+ tick();
+}
+
+/* ---------- Pannello frontale ---------- */
+function panelGuard(){if(timer||busy){log('Ferma la CPU premendo di nuovo RU prima di usare i tasti EX, EN, DE e DN.','warn');return false}return true}
+function examine(next){
+ if(!panelGuard())return;
+ cpu.loaded=true;cpu.halt=false;cpu.fault=false;cpu.lastPC=-1;lastWrite=-1;
+ cpu.PC=next?(cpu.PC+1)&255:addrSw;selectedMem=cpu.PC;
+ log(`${next?'EN (Examine Next)':'EX (Examine)'}: il PC punta alla cella ${hex(cpu.PC)}h, che contiene ${hex(cpu.mem[cpu.PC])}h (${cpu.mem[cpu.PC]}).`);
+ render();
+}
+function rebuildListing(){
+ let last=-1;for(let i=255;i>=0;i--)if(cpu.mem[i]){last=i;break}
+ listing=[];kindMap=new Uint8Array(256);labelAt={};
+ let a=0;
+ while(a<=last){
+  const d=BYOP[cpu.mem[a]];
+  if(d&&a+d.len-1<=255){listing.push({addr:a,len:d.len,kind:'code'});for(let j=0;j<d.len;j++)kindMap[a+j]=1;a+=d.len}
+  else{listing.push({addr:a,len:1,kind:'data'});kindMap[a]=2;a++}
+ }
+}
+function deposit(next){
+ if(!panelGuard())return;
+ cpu.loaded=true;cpu.halt=false;cpu.fault=false;
+ if(next)cpu.PC=(cpu.PC+1)&255;
+ const a=cpu.PC;cpu.mem[a]=dataSw;image[a]=dataSw;lastWrite=a;selectedMem=a;
+ if(manualMode)rebuildListing();
+ log(`${next?'DN (Deposit Next)':'DE (Deposit)'}: scritto ${hex(dataSw)}h (${dataSw}) nella cella ${hex(a)}h.`,'good');
+ render();
+}
+function clearRam(){
+ stop();busy=false;cpu=fresh();cpu.loaded=true;image=new Uint8Array(256);cpu.mem.set(image);
+ kindMap=new Uint8Array(256);listing=[];labelAt={};manualMode=true;lastWrite=-1;selectedMem=0;
+ log('RAM azzerata: tutte le celle valgono 00. Inserisci i byte con gli interruttori.','good');render();
+}
+$('btnExamine').onclick=()=>examine(false);$('btnExamineNext').onclick=()=>examine(true);
+$('btnDeposit').onclick=()=>deposit(false);$('btnDepositNext').onclick=()=>deposit(true);
+$('btnClearRam').onclick=clearRam;
+$('assembleBtn').onclick=()=>{if(doAssemble())showTab('gTop','list')};
+$('runBtn').onclick=()=>timer?stop():run();
+$('stepBtn').onclick=()=>{if(!busy)stepOnce()};
+$('clockBtn').onclick=microClock;
+$('resetBtn').onclick=()=>{if(!busy)reset()};
+$('speed').onchange=()=>{if(timer)run()};
+$('clearLogBtn').onclick=()=>$('log').innerHTML='';
+
+/* ---------- Programmi di esempio ---------- */
+const SRC={
+sum:`; Somma 5 + 3 e salva il risultato nella cella 128
+LOAD A, 5
+LOAD B, 3
+ADD
+STORE [128]
+HLT`,
+load:`LOAD A, 13   ; copia il numero 13 nel registro A
+LOAD B, 6    ; copia il numero 6 nel registro B
+HLT          ; ferma la CPU`,
+add:`LOAD A, 5    ; A = 5
+LOAD B, 3    ; B = 3
+ADD          ; A = A + B
+HLT          ; ferma la CPU`,
+over:`LOAD A, 250  ; A = 250
+LOAD B, 10   ; B = 10
+ADD          ; 250 + 10 = 260, ma in 8 bit resta 260 - 256 = 4
+HLT`,
+sub:`LOAD A, 3    ; A = 3
+LOAD B, 5    ; B = 5
+SUB          ; A = A - B, cioè 3 - 5
+HLT`,
+logic:`LOAD A, 12   ; 12 = 00001100
+LOAD B, 10   ; 10 = 00001010
+AND          ; A = A AND B
+HLT`,
+mem:`LOAD A, [dato]   ; legge il byte dalla cella chiamata dato
+INC              ; aggiunge 1 ad A
+STORE [dato]     ; riscrive A nella stessa cella
+HLT
+dato: DB 41      ; la cella dato contiene all'inizio 41`,
+loop:`LOAD A, 3      ; contatore = 3
+ripeti: DEC    ; A = A - 1
+JNZ ripeti     ; se A non è zero, torna a ripeti
+HLT`,
+mul:`; Calcola 6 x 4 sommando 6 per 4 volte
+ciclo:
+LOAD A, [totale]    ; A = totale finora
+LOAD B, [fattore]   ; B = 6
+ADD                 ; A = totale + 6
+STORE [totale]      ; salva il nuovo totale
+LOAD A, [conta]     ; A = quante volte mancano
+DEC                 ; una volta in meno
+STORE [conta]       ; salva il contatore
+JNZ ciclo           ; se non è zero, ripeti
+HLT
+totale: DB 0
+fattore: DB 6
+conta: DB 4`
+};
+$('exampleSel').onchange=e=>{const k=e.target.value;if(k&&SRC[k]){$('source').value=SRC[k];errLine=0;showError('');updateGutter();log('Esempio caricato nell\'editor: premi ASSEMBLA E CARICA.')}e.target.value=''};
+
+/* ---------- Percorso guidato ---------- */
+const kk=s=>String(s).replace(/\{([A-Z]{2})\}/g,'<span class="kk">$1</span>');
+const widgetHtml='<div class="bytewidget"><div class="bits"></div><div class="val"></div></div>';
+const lessons=[
+ {era:'1642–1703 · Pascal e Leibniz',title:'Il bit e il byte',
+  story:'Nel 1642 Blaise Pascal, a 19 anni, costruì una macchina per fare addizioni. Nel 1673 Gottfried Wilhelm Leibniz presentò a Londra una calcolatrice più ambiziosa, pensata anche per moltiplicare. Entrambe usavano ruote dentate con 10 posizioni (0–9), come il contachilometri di un\'automobile. Leibniz però studiò anche un altro modo di contare, con le sole cifre 0 e 1, e lo descrisse nel 1703. Oggi un computer usa proprio quel sistema: elementi con due sole posizioni, spento o acceso, più semplici da costruire e molto più affidabili.',
+  text:['Un elemento a due posizioni si chiama <b>bit</b> e vale 0 oppure 1. Otto bit formano un <b>byte</b>: è il «mattone» di BYTE-8.','In un byte ogni posizione vale il doppio di quella alla sua destra: 1, 2, 4, 8, 16, 32, 64, 128. Il valore del byte è la <b>somma dei pesi delle lampadine accese</b>. Per esempio 00001101 = 8 + 4 + 1 = 13.','Con 8 bit si possono rappresentare 256 valori diversi: da 0 (tutte spente) a 255 (tutte accese).'],
+  steps:['Clicca su una lampadina per accenderla o spegnerla: il numero cambia.','Prova a spegnere tutte le lampadine, poi ad accenderle tutte.','Quando sei pronto, passa alla scheda «3 · VERIFICA»: troverai le lampadine anche lì.'],
+  widget:true,source:null,
+  question:'Accendi le lampadine in modo da rappresentare il numero 37, poi premi VERIFICA RISPOSTA.',type:'bits',answer:37,
+  hint:'Cerca i pesi che sommati danno 37: 37 = 32 + 4 + 1. Accendi solo quelle tre lampadine.',
+  explain:'Corretto: 00100101 = 32 + 4 + 1 = 37.'},
+ {era:'1837 · Babbage',title:'I registri e l\'istruzione LOAD',
+  story:'Nel 1837 Charles Babbage progettò la Macchina Analitica, che non fu mai completata. Aveva due parti: il «magazzino» (store), dove si tenevano i numeri, e il «mulino» (mill), dove si facevano i calcoli. Sono gli antenati della memoria e dell\'unità di calcolo di un computer. Le istruzioni dovevano essere date con schede perforate, prese in prestito dal telaio di Jacquard.',
+  text:['La CPU di BYTE-8 ha due piccole memorie interne, i <b>registri</b> A e B. Ognuno contiene un byte, cioè un numero da 0 a 255.','L\'istruzione <code>LOAD A, 13</code> significa «copia il numero 13 nel registro A». Un programma è un elenco di istruzioni, una per riga. <code>HLT</code> (halt, «fermati») dice alla CPU di smettere.','Tutto ciò che segue un punto e virgola è un <b>commento</b>: serve a chi legge il programma, la CPU lo ignora.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>: il programma viene tradotto in numeri e scritto nella RAM.','Premi il tasto {ST} (Single Step, «un passo») sul pannello frontale, al centro: la CPU esegue una sola istruzione. Guarda il registro A: mostra 13.','Premi {ST} ancora: ora cambia il registro B. Un ultimo {ST} esegue HLT.'],
+  source:SRC.load,
+  question:'Alla fine del programma, quale numero contiene il registro B?',type:'num',answer:6,
+  hint:'La seconda istruzione è LOAD B, 6.',
+  explain:'Corretto: LOAD B, 6 copia il numero 6 nel registro B.'},
+ {era:'1642 · Pascal',title:'L\'addizione e i flag',
+  story:'La Pascalina eseguiva da sola il «riporto»: quando una ruota passava da 9 a 0, faceva avanzare di uno la ruota successiva, esattamente come quando sommiamo a mano e diciamo «scrivo 0 e riporto 1».',
+  text:['In un computer i calcoli li esegue l\'<b>ALU</b> (Arithmetic Logic Unit, unità aritmetico-logica). L\'istruzione <code>ADD</code> somma i registri A e B e scrive il risultato in A. Il registro OUT mostra il risultato uscito dall\'ALU.','Dopo ogni calcolo la CPU aggiorna tre lampadine di stato, i <b>flag</b>: <b>Z</b> (zero) si accende se il risultato è 0; <b>C</b> (carry, riporto) si accende se il risultato non entra in 8 bit; <b>N</b> (negativo) si accende se la lampadina di sinistra, quella di peso 128, è accesa.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>.','Premi {ST} tre volte: due LOAD e poi ADD.','Dopo ADD guarda il registro A e le tre lampadine ZERO, CARRY, NEGATIVE.'],
+  source:SRC.add,
+  question:'Dopo ADD, quali flag sono accesi?',type:'choice',options:['Nessuno','Solo Z','Solo C','Solo N'],answer:0,
+  hint:'5 + 3 = 8. Il risultato non è zero, entra in 8 bit e la lampadina di peso 128 è spenta.',
+  explain:'Corretto: A vale 8, che non è zero (Z=0), entra in 8 bit (C=0) e non ha il bit di sinistra acceso (N=0).'},
+ {era:'Il contachilometri',title:'Overflow: il limite degli 8 bit',
+  story:'Un contachilometri a quattro cifre arriva a 9999; al chilometro successivo mostra 0000 e il «riporto» si perde. Succedeva anche alle ruote della Pascalina, e succede a ogni computer con un numero limitato di cifre.',
+  text:['BYTE-8 arriva al massimo a 255. Se una somma supera 255, vengono conservati soltanto gli 8 bit di destra, cioè il <b>resto della divisione per 256</b>, e si accende il flag C per segnalare che un riporto è andato perso. Questo fenomeno si chiama <b>overflow</b> (trabocco).','Esempio: 250 + 10 = 260, ma 260 − 256 = 4.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>.','Premi {ST} tre volte.','Guarda A e il flag CARRY.'],
+  source:SRC.over,
+  question:'Quale numero rimane nel registro A?',type:'num',answer:4,
+  hint:'Togli 256 dal totale: 260 − 256.',
+  explain:'Corretto: A vale 4 e il flag C è acceso, perché la somma 260 non entra in 8 bit.'},
+ {era:'Complementi e segno',title:'La sottrazione e i numeri negativi',
+  story:'Anche la Pascalina sapeva sottrarre, ma con ruote che girano in un solo verso: usava i numeri «complementari». Invece di togliere, si somma un numero scelto in modo che, a causa del riporto perso, il risultato sia quello giusto. Un computer usa lo stesso principio, il complemento a due.',
+  text:['<code>SUB</code> toglie B da A. Se A è più piccolo di B, per esempio 3 − 5, il byte non ha il segno meno: il conteggio «riparte» da 256 e il risultato è 256 − 2 = 254. Il flag C si accende per segnalare il «prestito».','Per rappresentare i numeri negativi si usa una convenzione, il <b>complemento a due</b>: i valori da 128 a 255 si leggono come numeri negativi (255 = −1, 254 = −2, … 128 = −128). La lampadina di sinistra, quella di peso 128, indica il segno ed è quella che accende il flag N.','La CPU esegue sempre lo stesso calcolo: siamo noi a decidere se leggere 254 come «254» oppure come «−2».'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>.','Premi {ST} tre volte.','Guarda il registro A e i flag CARRY e NEGATIVE.'],
+  source:SRC.sub,
+  question:'Quale numero (letto senza segno, da 0 a 255) rimane in A?',type:'num',answer:254,
+  hint:'3 − 5 = −2, e −2 corrisponde a 256 − 2.',
+  explain:'Corretto: A vale 254, che letto con il segno è −2. C=1 (prestito) e N=1 (lampadina di peso 128 accesa).'},
+ {era:'1854–1937 · Boole e Shannon',title:'Le operazioni logiche',
+  story:'Nel 1854 George Boole scrisse un\'algebra della logica con soli due valori, «vero» e «falso». Nel 1937 Claude Shannon mostrò che con interruttori e relè si possono costruire circuiti che calcolano proprio con quella algebra. Se hai provato il Laboratorio di logica digitale, queste porte le conosci già.',
+  text:['<code>AND</code>, <code>OR</code> e <code>XOR</code> confrontano le lampadine di A e di B a coppie, nella stessa posizione. <b>AND</b> dà 1 solo se entrambe valgono 1. <b>OR</b> dà 1 se almeno una vale 1. <b>XOR</b> dà 1 se le due sono diverse. <code>NOT</code> inverte tutte le lampadine di A.','Con 12 AND 10: 00001100 AND 00001010 = 00001000, cioè 8.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>, poi {ST} tre volte e controlla che A valga 8.','Apri la scheda <b>EDITOR</b> (a destra, in alto) e cambia la parola <code>AND</code> in <code>OR</code>.','Premi <b>ASSEMBLA E CARICA</b>, poi di nuovo {ST} tre volte, e guarda A.'],
+  source:SRC.logic,
+  question:'Con OR al posto di AND, quale numero compare in A?',type:'num',answer:14,
+  hint:'00001100 OR 00001010: in ogni posizione scrivi 1 se almeno una delle due lampadine è accesa.',
+  explain:'Corretto: 00001100 OR 00001010 = 00001110, cioè 8 + 4 + 2 = 14.'},
+ {era:'1945 · Von Neumann',title:'Il programma è dentro la memoria',
+  story:'L\'ENIAC (1945–46) lavorava con numeri decimali e si programmava ricollegando cavi e spostando interruttori. Nel 1945 John von Neumann descrisse un\'idea diversa: tenere nella stessa memoria sia i dati sia le istruzioni, scritte come numeri. Cambiare programma significa soltanto cambiare i numeri in memoria. Il primo programma memorizzato fu eseguito a Manchester nel 1948.',
+  text:['Anche in BYTE-8 il programma sta nella RAM. L\'assemblatore traduce ogni istruzione in uno o due byte, il <b>codice macchina</b>, e li scrive a partire dall\'indirizzo 00. La CPU legge i byte uno dopo l\'altro, partendo da quello indicato dal <b>Program Counter</b> (PC): leggere (fetch), capire (decode), eseguire (execute), e poi ricominciare.','I numeri di una macchina si scrivono spesso in <b>esadecimale</b>: 16 cifre (0–9 e poi A–F), dove ogni cifra vale 4 bit. Il suffisso <b>h</b> lo indica: 10h = 16, FFh = 255.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>. Si apre la scheda <b>RAM</b>: le celle 00, 01, 02… (in verde) contengono i byte del programma.','Nella scheda <b>PROGRAMMA</b> (a destra, in alto) guarda la colonna CODICE: sono gli stessi byte, accanto alla loro traduzione.','Premi {ST} e osserva come il PC passa da un\'istruzione alla successiva. Prova anche {CK} (Clock), che mostra le fasi di una istruzione nella scheda TRACCIA.'],
+  source:SRC.add,watch:0,
+  question:'Quale byte (in esadecimale) è il codice dell\'istruzione ADD?',type:'choice',options:['10h','20h','30h','FFh'],answer:1,
+  hint:'Nella scheda PROGRAMMA, la riga ADD ha un solo byte nella colonna CODICE.',
+  explain:'Corretto: ADD si scrive 20h. LOAD A, n è 10h, STORE è 30h e HLT è FFh.'},
+ {era:'1975 · Altair 8800',title:'Il pannello frontale',
+  story:'Nel gennaio 1975 la rivista Popular Electronics presentò sulla copertina l\'Altair 8800, un computer da montare in casa con un microprocessore a 8 bit (Intel 8080). Non aveva tastiera né schermo: sul pannello c\'erano file di interruttori per inserire i dati e file di lampadine per leggerli. Un programma si scriveva byte per byte, ed era normale sbagliare e ricominciare. Nella versione base la RAM era di soli 256 byte, quanti ne ha BYTE-8.',
+  text:['Il pannello frontale di BYTE-8 funziona come quello dei computer di allora. Ogni <b>interruttore</b> è un bit: su = 1, giù = 0. Le <b>spie</b> INDIRIZZO mostrano il Program Counter, cioè la cella a cui punta la CPU; le spie DATI mostrano il byte contenuto in quella cella.','I tasti hanno nomi abbreviati, come si usava allora (passa il mouse su un tasto per leggere il nome completo). {EX} Examine porta il PC all\'indirizzo impostato con gli interruttori INDIRIZZO. {DE} Deposit scrive nella cella puntata dal PC il byte impostato con gli interruttori DATI. {DN} Deposit Next avanza di una cella e poi scrive: serve per inserire i byte uno dopo l\'altro. {EN} Examine Next avanza di una cella e la mostra.','Gli altri tasti: {RU} avvia e ferma il programma, {ST} esegue una sola istruzione, {CK} mostra le fasi di una istruzione, {RS} azzera la CPU e riporta il PC a 00.','Il programma da inserire sono 4 byte: LOAD A, 3 poi INC poi HLT.'],
+  steps:['Premi <b>AZZERA LA RAM</b> qui sotto: la memoria è tutta a zero.','Metti tutti gli interruttori INDIRIZZO giù (00000000) e premi {EX}: il PC va alla cella 00.','Imposta gli interruttori DATI su 00010000 e premi {DE}. Nella scheda RAM la cella 00 diventa 10.','Imposta DATI su 00000011 e premi {DN}. Poi 00101000 con {DN}, poi 11111111 con {DN}.','Premi {RS}, poi {ST} tre volte. Nella scheda PROGRAMMA c\'è la traduzione di quello che hai scritto.'],
+  blank:true,
+  show:`Cella  Esa  Binario    Significato
+00     10h  00010000   LOAD A, ...
+01     03h  00000011   ... 3
+02     28h  00101000   INC
+03     FFh  11111111   HLT`,
+  question:'Dopo aver eseguito il programma, quale numero contiene il registro A?',type:'num',answer:4,
+  hint:'Il programma carica 3 in A con LOAD A, 3 e poi lo incrementa di 1 con INC.',
+  explain:'Corretto: 3 + 1 = 4. Hai scritto un programma in codice macchina, un byte alla volta, come si faceva nel 1975.'},
+ {era:'Dai nuclei di ferrite ai chip',title:'Leggere e scrivere la RAM',
+  story:'Fino ai primi anni Settanta la memoria dei computer era fatta di minuscoli anelli di ferrite infilati su una rete di fili: ogni anello ricordava un solo bit. Nel 1970 Intel presentò un chip di memoria da 1024 bit (l\'Intel 1103), che cominciò a sostituirle: la RAM diventava piccola e poco costosa.',
+  text:['Per usare la RAM come archivio ci sono due istruzioni. <code>LOAD A, [dato]</code> <b>legge</b> il byte che si trova nella cella indicata tra parentesi quadre. <code>STORE [dato]</code> <b>scrive</b> in quella cella il contenuto di A.','Attenzione alla differenza: <code>LOAD A, 5</code> mette il numero 5 in A, mentre <code>LOAD A, [5]</code> legge il contenuto della cella numero 5.','<code>DB 41</code> (define byte) riserva un byte con il valore iniziale 41. Un\'<b>etichetta</b> come <code>dato:</code> dà un nome all\'indirizzo di quel byte, così non devi contare le celle.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>. Si apre la scheda <b>RAM</b>: la cella 06 (azzurra, riga 00 colonna 6) è selezionata e contiene 29h, cioè 41.','Premi {ST} quattro volte. Dopo STORE la cella 06 diventa gialla: è stata appena scritta.','Controlla il nuovo valore della cella 06.'],
+  source:SRC.mem,watch:6,
+  question:'Quale numero decimale contiene la cella 06 alla fine?',type:'num',answer:42,
+  hint:'Il programma legge 41, aggiunge 1 con INC e riscrive il risultato nella stessa cella.',
+  explain:'Corretto: 41 + 1 = 42 (2Ah). Dati e istruzioni stanno nella stessa memoria, ma restano distinti: le istruzioni sono in verde, i dati in azzurro.'},
+ {era:'1843 · Ada Lovelace',title:'Cicli e decisioni',
+  story:'Nel 1843 Ada Lovelace descrisse, per la Macchina Analitica di Babbage, il calcolo dei numeri di Bernoulli, con gruppi di operazioni da ripetere più volte. È spesso considerato il primo programma per computer della storia. Il vero vantaggio di una macchina programmabile non è soltanto calcolare, ma ripetere e scegliere.',
+  text:['Di solito la CPU esegue le istruzioni in ordine. Le istruzioni di <b>salto</b> cambiano il Program Counter: <code>JMP</code> salta sempre; <code>JZ</code> salta se Z=1 (l\'ultimo risultato era zero); <code>JNZ</code> salta se Z=0; <code>JC</code> salta se C=1.','<code>DEC</code> toglie 1 ad A. Un\'etichetta come <code>ripeti:</code> dà un nome a un indirizzo. Con DEC e JNZ si costruisce un <b>ciclo</b>: si ripete finché A non arriva a zero.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>.','Premi {ST} più volte e tieni d\'occhio le spie INDIRIZZO (il PC) e il registro A: quando JNZ salta, il PC torna indietro.','Il ciclo finisce quando A arriva a 0 e si accende il flag ZERO: allora JNZ non salta più.'],
+  source:SRC.loop,
+  question:'Quante volte viene eseguita l\'istruzione DEC?',type:'num',answer:3,
+  hint:'A parte da 3. DEC viene ripetuta finché A non diventa 0.',
+  explain:'Corretto: A passa da 3 a 2, poi a 1, poi a 0. Alla terza DEC si accende Z e il ciclo termina.'},
+ {era:'1673 e 1971–1981 · Dalle ruote ai microcomputer',title:'Un programma vero: la moltiplicazione',
+  story:'Nel 1971 Intel presentò il 4004, un microprocessore a 4 bit nato per le calcolatrici. Seguirono l\'8080 (1974, a 8 bit), l\'Altair (1975), l\'Apple II, il Commodore PET e il TRS-80 (1977) e l\'IBM PC (1981). I primi microprocessori a 8 bit, come l\'8080, non avevano un\'istruzione per moltiplicare: si moltiplicava con addizioni ripetute, esattamente come in questo programma. Era lo stesso principio della calcolatrice di Leibniz del 1673, che moltiplicava ripetendo le somme.',
+  text:['Il programma calcola 6 × 4 sommando 6 per 4 volte. Usa tre celle di memoria: <b>totale</b> (il risultato parziale), <b>fattore</b> (6) e <b>conta</b> (quante somme mancano).','A ogni giro: totale = totale + fattore; conta = conta − 1; se conta non è zero, si ripete. Il risultato finale resta nella cella <b>totale</b>, all\'indirizzo 0Fh.'],
+  steps:['Premi <b>CARICA ESPERIMENTO NELLA CPU</b>. Si apre la scheda RAM con la cella 0F (totale) selezionata.','Premi {RU} (con velocità «veloce» o «massima») e guarda la cella 0F: alla fine contiene 18h, cioè 24.','Apri la scheda <b>EDITOR</b>, cambia <code>fattore: DB 6</code> in <code>DB 7</code> e <code>conta: DB 4</code> in <code>DB 5</code>. Premi <b>ASSEMBLA E CARICA</b> e poi {RU}.'],
+  source:SRC.mul,watch:15,
+  question:'Con fattore 7 e conta 5, quale numero compare nella cella totale?',type:'num',answer:35,
+  hint:'Il programma somma 7 per 5 volte: 7 × 5.',
+  explain:'Corretto: 7 × 5 = 35. Hai scritto, eseguito e modificato un programma: è quello che facevano i primi appassionati con l\'Altair, con molta più fatica.'}
+];
+let lessonIndex=0,lessonTab=0,completed=new Set(),widgetVal=13;
+try{JSON.parse(localStorage.getItem('byte8_done')||'[]').forEach(i=>completed.add(i))}catch(e){}
+const saveProgress=()=>{try{localStorage.setItem('byte8_done',JSON.stringify([...completed]))}catch(e){}};
+function setLessonTab(t){
+ lessonTab=t;
+ document.querySelectorAll('#lessonTabs button').forEach(b=>b.classList.toggle('active',+b.dataset.t===t));
+ [0,1,2].forEach(i=>$('lp'+i).classList.toggle('active',i===t));
+ $('lp'+t).parentElement.scrollTop=0;
+}
+document.querySelectorAll('#lessonTabs button').forEach(b=>b.onclick=()=>setLessonTab(+b.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setLessonTab(+b.dataset.go));
+function renderWidgets(){
+ document.querySelectorAll('.bytewidget').forEach(box=>{
+  box.querySelector('.bits').innerHTML=weights.map(w=>{const on=(widgetVal&w)!==0;return`<div class="bit"><div class="bulb ${on?'on':''}" data-w="${w}" role="button" aria-label="peso ${w}"></div><div class="bitval">${on?1:0}</div><div class="bitweight">${w}</div></div>`}).join('');
+  box.querySelector('.val').textContent=`${bin(widgetVal)} = ${widgetVal}`;
+ });
+}
+$('lesson').addEventListener('click',e=>{const b=e.target.closest('.bytewidget [data-w]');if(!b)return;widgetVal^=+b.dataset.w;renderWidgets()});
+function renderLesson(keepTab){
+ const l=lessons[lessonIndex];
+ $('tutCount').textContent=`LEZIONE ${lessonIndex+1} DI ${lessons.length} · ${completed.size}/${lessons.length} ✓`;
+ $('tutTitle').textContent=l.title;
+ $('tutStory').innerHTML=`<b>DALLA STORIA · ${l.era.toUpperCase()}</b>`+l.story;
+ $('tutText').innerHTML=l.text.map(p=>`<p>${kk(p)}</p>`).join('');
+ $('tutWidgetBox').innerHTML=l.widget?widgetHtml:'';
+ $('tutWidgetBox2').innerHTML=l.type==='bits'?widgetHtml:'';
+ $('tutStepsBox').innerHTML=`<ol class="tut-steps">${l.steps.map(s=>`<li>${kk(s)}</li>`).join('')}</ol>`;
+ let cb='';
+ if(l.source)cb=`<div class="tut-codelabel">PROGRAMMA DELL'ESPERIMENTO</div><div class="tut-code" id="tutCode"></div><button class="primary" id="tutLoad" style="margin-bottom:6px">CARICA ESPERIMENTO NELLA CPU</button>`;
+ else if(l.blank)cb=`<div class="tut-codelabel">BYTE DA INSERIRE</div><div class="tut-code" id="tutCode"></div><button class="primary" id="tutBlank" style="margin-bottom:6px">AZZERA LA RAM</button>`;
+ $('tutCodeBox').innerHTML=cb;
+ if(l.source){showCode(l.source);$('tutLoad').onclick=loadExperiment}
+ if(l.blank){$('tutCode').textContent=l.show;$('tutBlank').onclick=()=>{clearRam();showTab('gBot','ram');showTab('gTop','list');$('loadMsg').innerHTML=kk('RAM azzerata. Ora segui i passi 2–5 sul pannello frontale.');$('loadMsg').className='tut-feedback ok'}}
+ if(l.widget||l.type==='bits'){widgetVal=13;renderWidgets()}
+ $('loadMsg').textContent='';$('loadMsg').className='tut-feedback';
+ $('tutQuestion').innerHTML=kk(l.question);
+ if(l.type==='num')$('tutAnswerBox').innerHTML='<input type="number" id="tutAnswer" placeholder="Scrivi qui la risposta" autocomplete="off">';
+ else if(l.type==='choice')$('tutAnswerBox').innerHTML='<div class="choice">'+l.options.map((o,i)=>`<label><input type="radio" name="tutc" value="${i}"> ${o}</label>`).join('')+'</div>';
+ else $('tutAnswerBox').innerHTML='<div class="help" style="margin:0 0 10px">Clicca le lampadine qui sopra, poi premi il pulsante verde.</div>';
+ $('tutFeedback').textContent='';$('tutFeedback').className='tut-feedback';$('tutHint').textContent='';
+ $('tutGoNext').hidden=true;
+ $('tutPrev').disabled=lessonIndex===0;$('tutNext').disabled=lessonIndex===lessons.length-1;
+ $('tutProgress').innerHTML=lessons.map((x,i)=>`<button class="tut-dot ${i===lessonIndex?'active':completed.has(i)?'done':''}" data-lesson="${i}" title="Lezione ${i+1}: ${x.title}">${completed.has(i)?'✓':i+1}</button>`).join('');
+ document.querySelectorAll('.tut-dot').forEach(b=>b.onclick=()=>{lessonIndex=+b.dataset.lesson;renderLesson();setLessonTab(0)});
+ const an=$('tutAnswer');if(an)an.addEventListener('keydown',e=>{if(e.key==='Enter')$('tutCheck').click()});
+ setLessonTab(keepTab?lessonTab:0);
+}
+function loadExperiment(){
+ const l=lessons[lessonIndex];
+ $('source').value=l.source;errLine=0;updateGutter();
+ if(l.watch!==undefined)selectedMem=l.watch;
+ if(doAssemble()){
+  showTab('gTop','list');showTab('gBot',l.watch!==undefined?'ram':'log');render();
+  $('loadMsg').innerHTML=kk('Esperimento caricato. Ora premi {ST} sul pannello frontale (al centro) per eseguire la prima istruzione.');
+  $('loadMsg').className='tut-feedback ok';
+ }else{$('loadMsg').textContent='Il programma ha un errore: guarda il messaggio sotto l\'editor (scheda EDITOR).';$('loadMsg').className='tut-feedback no'}
+}
+$('tutCheck').onclick=()=>{
+ const l=lessons[lessonIndex];let ok=false,given=true;
+ if(l.type==='num'){const v=$('tutAnswer').value.trim();given=v!=='';ok=given&&Number(v)===l.answer}
+ else if(l.type==='choice'){const r=document.querySelector('input[name=tutc]:checked');given=!!r;ok=given&&+r.value===l.answer}
+ else ok=widgetVal===l.answer;
+ if(!given){$('tutFeedback').textContent='Scrivi o scegli una risposta, poi premi VERIFICA RISPOSTA.';$('tutFeedback').className='tut-feedback no';return}
+ if(ok){
+  completed.add(lessonIndex);saveProgress();renderLesson(true);
+  const last=lessonIndex===lessons.length-1;
+  $('tutFeedback').innerHTML=kk(l.explain)+(last?' Hai completato il percorso: ora puoi scrivere programmi tuoi nell\'editor, per esempio un conto alla rovescia o una somma di tre numeri.':'');
+  $('tutFeedback').className='tut-feedback ok';
+  $('tutGoNext').hidden=last;
+ }else{$('tutFeedback').textContent='Risposta non corretta. Prova ancora: puoi rifare l\'esperimento sulla macchina, oppure leggere il suggerimento.';$('tutFeedback').className='tut-feedback no'}
+};
+$('tutHintBtn').onclick=()=>{$('tutHint').innerHTML='Suggerimento: '+kk(lessons[lessonIndex].hint)};
+$('tutPrev').onclick=()=>{if(lessonIndex>0){lessonIndex--;renderLesson()}};
+$('tutNext').onclick=()=>{if(lessonIndex<lessons.length-1){lessonIndex++;renderLesson()}};
+$('tutGoNext').onclick=()=>$('tutNext').click();
+
+/* Listato nella lezione: i commenti troppo lunghi vanno a capo con un nuovo ";" (solo visualizzazione) */
+let codeSrc='';
+function wrapComments(src,cols){
+ return src.split('\n').map(line=>{
+  if(line.length<=cols)return line;
+  const i=line.indexOf(';');if(i<0)return line;
+  const head=line.slice(0,i),words=line.slice(i+1).trim().split(/\s+/);
+  const rows=[[]];let len=head.length+2;
+  for(const w of words){
+   const r=rows[rows.length-1];
+   if(r.length&&len+1+w.length>cols){rows.push([w]);len=2+w.length}else{r.push(w);len+=(r.length>1?1:0)+w.length}
+  }
+  /* niente parola isolata sull'ultima riga: la riga precedente cede l'ultima parola */
+  const n=rows.length;
+  if(n>1&&rows[n-1].length===1&&rows[n-2].length>1)rows[n-1].unshift(rows[n-2].pop());
+  return rows.map((r,k)=>(k?'':head)+'; '+r.join(' ')).join('\n');
+ }).join('\n');
+}
+let codeW=-1;
+function showCode(src){
+ if(src!==undefined){codeSrc=src;codeW=-1}
+ const el=$('tutCode');if(!el||!codeSrc)return;
+ const w=el.clientWidth;
+ if(w<=0){el.textContent=codeSrc;codeW=-1;return}   /* scheda nascosta: si rifà quando diventa visibile */
+ if(w===codeW)return;codeW=w;
+ const s=document.createElement('span');s.textContent='MMMMMMMMMM';s.style.cssText='position:absolute;visibility:hidden;white-space:pre';el.textContent='';el.appendChild(s);
+ const cw=s.getBoundingClientRect().width/10;
+ const cs=getComputedStyle(el),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth);
+ const cols=Math.max(20,Math.floor((w-pad)/cw));
+ el.textContent=wrapComments(codeSrc,cols);
+}
+if(window.ResizeObserver){let raf=0;new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>showCode())}).observe(document.getElementById('tutCodeBox'))}
+window.addEventListener('resize',()=>showCode());
+/* ---------- Linea del tempo ---------- */
+const TIMELINE=[
+ ['1642','Blaise Pascal costruisce la Pascalina, una macchina meccanica per le addizioni con riporto automatico.'],
+ ['1673','Gottfried Wilhelm Leibniz presenta alla Royal Society di Londra la sua calcolatrice a tamburi a gradini (Stepped Reckoner), pensata per le quattro operazioni.'],
+ ['1804','Joseph Marie Jacquard presenta un telaio comandato da schede perforate: il disegno del tessuto è un «programma».'],
+ ['1837','Charles Babbage progetta la Macchina Analitica, con «magazzino» e «mulino». Non verrà mai completata.'],
+ ['1843','Ada Lovelace pubblica le sue note sulla Macchina Analitica, con un programma per i numeri di Bernoulli.'],
+ ['1703','Leibniz pubblica la sua aritmetica binaria (Explication de l\'Arithmétique Binaire).'],
+ ['1854','George Boole pubblica l\'algebra della logica.'],
+ ['1890','Herman Hollerith usa schede perforate per elaborare il censimento degli Stati Uniti.'],
+ ['1937','Claude Shannon collega l\'algebra di Boole ai circuiti con interruttori e relè.'],
+ ['1945–46','L\'ENIAC entra in funzione: è elettronico, decimale e si programma con cavi e interruttori. Nel 1945 von Neumann descrive il programma memorizzato.'],
+ ['1947','Primo transistor ai Bell Laboratories.'],
+ ['1948','A Manchester gira il primo programma memorizzato su una macchina elettronica (il «Baby»).'],
+ ['1958–59','Nascono i primi circuiti integrati.'],
+ ['1970','Intel presenta l\'Intel 1103, un chip di memoria da 1024 bit.'],
+ ['1971','Intel 4004: il primo microprocessore commerciale, a 4 bit.'],
+ ['1974','Intel 8080, microprocessore a 8 bit.'],
+ ['1975','Altair 8800 sulla copertina di Popular Electronics: il computer personale da montare in casa.'],
+ ['1977','Apple II, Commodore PET e TRS-80: i microcomputer arrivano a un pubblico più ampio.'],
+ ['1981','IBM PC.']
+];
+$('tlList').innerHTML=TIMELINE.map(([y,t])=>`<li><b>${y}</b><span>${t}</span></li>`).join('');
+
+/* ---------- Tooltip d'epoca (ritardo 500 ms) ---------- */
+const tipEl=document.createElement('div');tipEl.id='tip';document.body.appendChild(tipEl);
+let tipTimer=null;
+function showTip(el){
+ const s=el.dataset.tip;if(!s)return;
+ tipEl.textContent=s;tipEl.classList.add('show');
+ const r=el.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+ let x=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2)),y=r.top-h-9;
+ if(y<6)y=r.bottom+9;
+ tipEl.style.left=x+'px';tipEl.style.top=y+'px';
+}
+function hideTip(){clearTimeout(tipTimer);tipEl.classList.remove('show')}
+let lastTouch=0,longPressed=false,hideT=null;
+document.addEventListener('mouseover',e=>{if(Date.now()-lastTouch<1000)return;const el=e.target.closest('[data-tip]');if(!el)return;clearTimeout(tipTimer);tipTimer=setTimeout(()=>showTip(el),500)});
+document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tip]'))hideTip()});
+document.addEventListener('focusin',e=>{if(Date.now()-lastTouch<1000)return;const el=e.target.closest('[data-tip]');if(!el)return;clearTimeout(tipTimer);tipTimer=setTimeout(()=>showTip(el),500)});
+document.addEventListener('focusout',hideTip);
+/* Touch: tocco prolungato (500 ms) = mostra il tooltip senza eseguire il comando; tocco breve = comando normale */
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return;
+ lastTouch=Date.now();longPressed=false;clearTimeout(hideT);hideTip();
+ const el=e.target.closest('[data-tip]');if(!el)return;
+ tipTimer=setTimeout(()=>{longPressed=true;showTip(el);hideT=setTimeout(hideTip,3000)},500);
+});
+['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,e=>{if(e.pointerType==='touch'&&!longPressed)clearTimeout(tipTimer)}));
+document.addEventListener('click',e=>{if(longPressed){e.preventDefault();e.stopImmediatePropagation();longPressed=false}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-tip]')&&Date.now()-lastTouch<1500)e.preventDefault()});
+
+/* ---------- Avvio ---------- */
+renderLesson();updateGutter();
+doAssemble();
+$('log').innerHTML='';
+log('BYTE-8 pronto. Un programma di esempio è già nella RAM: premi STEP per eseguirlo una istruzione alla volta.');
+</script>
+</body>
+</html>
