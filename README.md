@@ -10,6 +10,8 @@
 
 L'applicazione è realizzata in un unico file HTML autonomo. Non richiede installazione, server, compilazione, librerie esterne o connessione a Internet.
 
+[Puoi usarla qui](https://tagtthespellcaster.github.io/Byte8/)
+
 ## Indice
 
 - [Obiettivi e impostazione](#obiettivi-e-impostazione)
