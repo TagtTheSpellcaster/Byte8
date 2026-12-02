@@ -1,7 +1,8 @@
 # BYTE-8
 
 ![Version](https://img.shields.io/badge/version-1.2.0-informational)
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](https://www.gnu.org/licenses/agpl-3.0.html)
+[![Licenza codice: GPL v3](https://img.shields.io/badge/licenza%20codice-GPL%20v3-blue)](https://www.gnu.org/licenses/gpl-3.0.html)
+[![Licenza contenuti: CC BY-SA 4.0](https://img.shields.io/badge/licenza%20contenuti-CC%20BY--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-sa/4.0/deed.it)
 [![HTML5](https://img.shields.io/badge/HTML5-single--file-orange)](https://developer.mozilla.org/docs/Web/HTML)
 [![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-yellow)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](#requisiti)
@@ -397,12 +398,23 @@ BYTE-8 è un simulatore didattico, non un emulatore hardware cycle-accurate.
 
 L'applicazione è distribuita come singolo documento HTML e non utilizza framework o dipendenze JavaScript esterne.
 
-## Licenza
+## Licenze
 
-BYTE-8 è distribuito secondo i termini della **GNU Affero General Public License v3.0 (AGPL-3.0)**.
+Questo programma è software libero. Il codice sorgente e i contenuti originali sono distribuiti secondo due licenze distinte:
 
-Il testo completo della licenza è disponibile su:
+- **Software:** [GNU General Public License v3.0 (GPL-3.0)](https://www.gnu.org/licenses/gpl-3.0.html).
+- **Contenuti didattici:** [Creative Commons Attribuzione - Condividi allo stesso modo 4.0 Internazionale (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/deed.it).
 
-<https://www.gnu.org/licenses/agpl-3.0.html>
+Salvo diversa indicazione, tutti i testi didattici originali, le descrizioni, le note storiche e le illustrazioni sono distribuiti secondo i termini della licenza CC BY-SA 4.0.
 
-Le copie, le modifiche e la redistribuzione del progetto devono rispettare le condizioni della AGPL-3.0. Per una distribuzione del repository completa, includere anche il testo della licenza nel file `LICENSE`.
+I materiali di terze parti rimangono soggetti alle rispettive licenze e alle relative note sul copyright.
+
+I testi integrali delle licenze sono disponibili nei file `LICENSE` (GPL-3.0) e `LICENSE-CONTENT.md` (CC BY-SA 4.0), oltre che sui rispettivi siti ufficiali.
+
+Il software è distribuito senza alcuna garanzia, nei limiti previsti dalla licenza applicabile.
+
+Copyright © 2026 Alessandro Valli.
+
+---
+
+OFFICINA DEGLI ENIGMI · Machina N° 017 · VERSIONE 1.2.0
